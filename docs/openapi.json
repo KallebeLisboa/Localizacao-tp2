@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "API - Sistema de Registro e Acompanhamento de Ocorrências Urbanas",
-    "description": "\nAPI RESTful georreferenciada para **Registro e Acompanhamento de Ocorrências Urbanas** (TP2 — UnB).\n\n### Autenticação\n1. Crie uma conta em **`POST /auth/registrar`** ou utilize uma credencial existente.\n2. Clique no botão **Authorize** acima e informe seu **e-mail** (no campo `username`) e **senha** para obter o token JWT Bearer.\n",
+    "description": "\nAPI RESTful georreferenciada para **Registro e Acompanhamento de Ocorrências\nUrbanas** (TP2 — UnB).\n\n### Autenticação\n1. Crie uma conta em **`POST /auth/registrar`** ou use uma credencial existente.\n2. Clique no botão **Authorize** acima e informe seu **e-mail** (no campo\n   `username`) e **senha** para obter o token JWT Bearer.\n",
     "version": "0.2.0"
   },
   "paths": {
@@ -814,9 +814,31 @@
           "Ocorrências"
         ],
         "summary": "Listar",
-        "description": "Lista marcadores do mapa com filtros combinados (US02).\n\nSem ``status``, retorna apenas ocorrências ativas. Datas exigem fuso;\no intervalo é ``[inicio, fim)``. O retângulo exige as quatro bordas.",
+        "description": "Lista marcadores do mapa com filtros combinados (US02).\n\nSem ``status``, retorna apenas ocorrências ativas. Datas exigem fuso;\no intervalo é ``[inicio, fim)``. O retângulo exige as quatro bordas.\n``busca`` procura o texto no título e na descrição, sem diferenciar\nmaiúsculas, e é gravada para o relatório gerencial (US06) junto com o\nusuário, se houver token válido.",
         "operationId": "listar_ocorrencias_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Busca"
+            }
+          },
           {
             "name": "categorias",
             "in": "query",
@@ -1043,10 +1065,933 @@
           }
         }
       }
+    },
+    "/notificacoes/inscricoes": {
+      "get": {
+        "tags": [
+          "Notificações (US03)"
+        ],
+        "summary": "Listar Inscricoes",
+        "description": "Lista as inscrições do usuário autenticado.",
+        "operationId": "listar_inscricoes_notificacoes_inscricoes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InscricaoSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Inscricoes Notificacoes Inscricoes Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Notificações (US03)"
+        ],
+        "summary": "Inscrever",
+        "description": "Segue uma ocorrência ou assina alertas de uma zona (raio em metros).",
+        "operationId": "inscrever_notificacoes_inscricoes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InscricaoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InscricaoSaida"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/notificacoes/inscricoes/{inscricao_id}": {
+      "delete": {
+        "tags": [
+          "Notificações (US03)"
+        ],
+        "summary": "Cancelar Inscricao",
+        "description": "Cancela uma inscrição do usuário autenticado.",
+        "operationId": "cancelar_inscricao_notificacoes_inscricoes__inscricao_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "inscricao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Inscricao Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificacoes": {
+      "get": {
+        "tags": [
+          "Notificações (US03)"
+        ],
+        "summary": "Listar Notificacoes",
+        "description": "Eventos de status das ocorrências seguidas ou das zonas assinadas.",
+        "operationId": "listar_notificacoes_notificacoes_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaNotificacoesSaida"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/ocorrencias/{ocorrencia_id}/status": {
+      "patch": {
+        "tags": [
+          "Admin — Status de Ocorrências (US03)"
+        ],
+        "summary": "Alterar Status",
+        "description": "Avança o status (Registrado → Em análise → Resolvido) e gera o log.",
+        "operationId": "alterar_status_admin_ocorrencias__ocorrencia_id__status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ocorrencia_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ocorrencia Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MudancaStatusEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusSaida"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estatisticas/resumo": {
+      "get": {
+        "tags": [
+          "Estatísticas (US04)"
+        ],
+        "summary": "Resumo",
+        "description": "Totais por status, resolvidas × pendentes e taxa de resolução.\n\n``taxa_resolucao`` é ``null`` quando não há ocorrências no filtro.",
+        "operationId": "resumo_estatisticas_resumo_get",
+        "parameters": [
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inicio"
+            }
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fim"
+            }
+          },
+          {
+            "name": "regiao_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Regiao Id"
+            }
+          },
+          {
+            "name": "categorias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categorias"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resumo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estatisticas/evolucao": {
+      "get": {
+        "tags": [
+          "Estatísticas (US04)"
+        ],
+        "summary": "Evolucao",
+        "description": "Quantidade de ocorrências por dia, semana (segunda) ou mês.\n\nPeríodos sem ocorrências aparecem com zero. Os períodos seguem o horário\nde Brasília. Séries com mais de 1000 pontos retornam 400.",
+        "operationId": "evolucao_estatisticas_evolucao_get",
+        "parameters": [
+          {
+            "name": "granularidade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularidade",
+              "default": "dia"
+            }
+          },
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inicio"
+            }
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fim"
+            }
+          },
+          {
+            "name": "regiao_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Regiao Id"
+            }
+          },
+          {
+            "name": "categorias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categorias"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evolucao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estatisticas/regioes": {
+      "get": {
+        "tags": [
+          "Estatísticas (US04)"
+        ],
+        "summary": "Regioes",
+        "description": "Resolvidas × pendentes em cada região cadastrada.\n\nOrdem: maior total primeiro; as ocorrências fora de todas as regiões\nficam na última linha, com ``regiao_id`` nulo.",
+        "operationId": "regioes_estatisticas_regioes_get",
+        "parameters": [
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inicio"
+            }
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fim"
+            }
+          },
+          {
+            "name": "regiao_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Regiao Id"
+            }
+          },
+          {
+            "name": "categorias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categorias"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EstatisticaRegiao"
+                  },
+                  "title": "Response Regioes Estatisticas Regioes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estatisticas/sazonalidade": {
+      "get": {
+        "tags": [
+          "Estatísticas (US04)"
+        ],
+        "summary": "Sazonalidade",
+        "description": "Distribuição por mês do ano, dia da semana ou hora do dia.\n\nTodas as chaves aparecem (12 meses, 7 dias de segunda a domingo ou\n24 horas), mesmo sem ocorrências.",
+        "operationId": "sazonalidade_estatisticas_sazonalidade_get",
+        "parameters": [
+          {
+            "name": "por",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Agrupamento",
+              "default": "mes"
+            }
+          },
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inicio"
+            }
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fim"
+            }
+          },
+          {
+            "name": "regiao_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Regiao Id"
+            }
+          },
+          {
+            "name": "categorias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categorias"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sazonalidade"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estatisticas/reincidencia": {
+      "get": {
+        "tags": [
+          "Estatísticas (US04)"
+        ],
+        "summary": "Reincidencia",
+        "description": "Locais com ocorrências repetidas, para o mapa de calor.\n\nJunta as ocorrências em células de ``celula_m`` metros e devolve as que\ntêm pelo menos ``minimo`` ocorrências, da maior para a menor.",
+        "operationId": "reincidencia_estatisticas_reincidencia_get",
+        "parameters": [
+          {
+            "name": "celula_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50000,
+              "minimum": 50,
+              "default": 500,
+              "title": "Celula M"
+            }
+          },
+          {
+            "name": "minimo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 2,
+              "title": "Minimo"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inicio"
+            }
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fim"
+            }
+          },
+          {
+            "name": "regiao_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Regiao Id"
+            }
+          },
+          {
+            "name": "categorias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categorias"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reincidencia"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/relatorios/gerencial": {
+      "get": {
+        "tags": [
+          "Relatórios (US06)"
+        ],
+        "summary": "Relatorio Gerencial",
+        "description": "Dados consolidados de uso: usuários, termos pesquisados e regiões.\n\nO período ``[inicio, fim)`` exige datas com fuso (ex.: ``...Z`` ou\n``...-03:00``) e vale para novos usuários, ocorrências e pesquisas. Com\n``formato=csv``, a resposta é um arquivo para download.",
+        "operationId": "relatorio_gerencial_relatorios_gerencial_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inicio"
+            }
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fim"
+            }
+          },
+          {
+            "name": "limite_termos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limite Termos"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Formato"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Relatório em JSON ou, com `formato=csv`, arquivo CSV.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioGerencial"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Agrupamento": {
+        "type": "string",
+        "enum": [
+          "mes",
+          "dia_semana",
+          "hora"
+        ],
+        "title": "Agrupamento",
+        "description": "Como juntar as ocorrências na análise de sazonalidade."
+      },
       "Body_login_auth_login_post": {
         "properties": {
           "grant_type": {
@@ -1202,6 +2147,40 @@
         "title": "CategoriaPublica",
         "description": "Representação de categoria devolvida pela API."
       },
+      "ChamadosPorRegiao": {
+        "properties": {
+          "regiao": {
+            "type": "string",
+            "title": "Regiao"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "registrado": {
+            "type": "integer",
+            "title": "Registrado"
+          },
+          "em_analise": {
+            "type": "integer",
+            "title": "Em Analise"
+          },
+          "resolvido": {
+            "type": "integer",
+            "title": "Resolvido"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regiao",
+          "total",
+          "registrado",
+          "em_analise",
+          "resolvido"
+        ],
+        "title": "ChamadosPorRegiao",
+        "description": "Ocorrências de uma região no período, separadas por status.\n\nSe as regiões se sobrepõem, uma ocorrência conta em cada região que a\ncontém."
+      },
       "DetalheOcorrencia": {
         "properties": {
           "id": {
@@ -1263,6 +2242,83 @@
         "title": "DetalheOcorrencia",
         "description": "Detalhe exibido ao selecionar um marcador. Não expõe o autor."
       },
+      "EstatisticaRegiao": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "resolvidas": {
+            "type": "integer",
+            "title": "Resolvidas"
+          },
+          "pendentes": {
+            "type": "integer",
+            "title": "Pendentes"
+          },
+          "regiao_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regiao Id"
+          },
+          "regiao": {
+            "type": "string",
+            "title": "Regiao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "resolvidas",
+          "pendentes",
+          "regiao_id",
+          "regiao"
+        ],
+        "title": "EstatisticaRegiao",
+        "description": "Volume numa região (``regiao_id`` nulo = fora de todas)."
+      },
+      "Evolucao": {
+        "properties": {
+          "granularidade": {
+            "$ref": "#/components/schemas/Granularidade"
+          },
+          "fuso": {
+            "type": "string",
+            "title": "Fuso",
+            "default": "America/Sao_Paulo"
+          },
+          "pontos": {
+            "items": {
+              "$ref": "#/components/schemas/PontoEvolucao"
+            },
+            "type": "array",
+            "title": "Pontos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "granularidade",
+          "pontos"
+        ],
+        "title": "Evolucao",
+        "description": "Série temporal, com todos os períodos do intervalo (vazios = zero)."
+      },
+      "Granularidade": {
+        "type": "string",
+        "enum": [
+          "dia",
+          "semana",
+          "mes"
+        ],
+        "title": "Granularidade",
+        "description": "Tamanho de cada período da evolução no tempo."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1275,6 +2331,249 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InscricaoEntrada": {
+        "properties": {
+          "ocorrencia_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocorrencia Id"
+          },
+          "categoria_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "raio_metros": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raio Metros"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "InscricaoEntrada",
+        "description": "Corpo do pedido de inscrição.\n\nHá dois modos, mutuamente exclusivos:\n\n* **Ocorrência**: apenas ``ocorrencia_id``.\n* **Zona**: ``latitude``, ``longitude`` e ``raio_metros``, com\n  ``categoria_id`` opcional (sem ele, vale para qualquer tipo)."
+      },
+      "InscricaoSaida": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "ocorrencia_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocorrencia Id"
+          },
+          "categoria_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "raio_metros": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raio Metros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "ocorrencia_id",
+          "categoria_id",
+          "latitude",
+          "longitude",
+          "raio_metros"
+        ],
+        "title": "InscricaoSaida",
+        "description": "Inscrição devolvida pela API."
+      },
+      "ItemSazonal": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "resolvidas": {
+            "type": "integer",
+            "title": "Resolvidas"
+          },
+          "pendentes": {
+            "type": "integer",
+            "title": "Pendentes"
+          },
+          "chave": {
+            "type": "integer",
+            "title": "Chave"
+          },
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "resolvidas",
+          "pendentes",
+          "chave",
+          "rotulo"
+        ],
+        "title": "ItemSazonal",
+        "description": "Volume num mês do ano, dia da semana ou hora do dia.\n\nAttributes:\n    chave: Mês (1-12), dia da semana ISO (1 = segunda, 7 = domingo) ou\n        hora (0-23).\n    rotulo: Texto curto para o eixo do gráfico."
+      },
+      "MudancaStatusEntrada": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StatusOcorrencia"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "MudancaStatusEntrada",
+        "description": "Corpo do pedido de mudança de status (administrador)."
+      },
+      "NotificacaoSaida": {
+        "properties": {
+          "log_id": {
+            "type": "integer",
+            "title": "Log Id"
+          },
+          "ocorrencia_id": {
+            "type": "integer",
+            "title": "Ocorrencia Id"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "status_anterior": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatusOcorrencia"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status_novo": {
+            "$ref": "#/components/schemas/StatusOcorrencia"
+          },
+          "registrado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registrado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "log_id",
+          "ocorrencia_id",
+          "titulo",
+          "status_anterior",
+          "status_novo",
+          "registrado_em"
+        ],
+        "title": "NotificacaoSaida",
+        "description": "Notificação devolvida pela API."
       },
       "OcorrenciaEntrada": {
         "properties": {
@@ -1320,6 +2619,35 @@
         "title": "OcorrenciaEntrada",
         "description": "Corpo da requisição de cadastro (US01).\n\nModo estrito: não converte texto nem booleano em número. Campos extras são\nproibidos, então o cliente não define autor, status, data, id nem foto."
       },
+      "PaginaNotificacoesSaida": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/NotificacaoSaida"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "proximo_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "itens",
+          "proximo_offset"
+        ],
+        "title": "PaginaNotificacoesSaida",
+        "description": "Página de notificações."
+      },
       "PaginaResumo": {
         "properties": {
           "itens": {
@@ -1348,6 +2676,218 @@
         ],
         "title": "PaginaResumo",
         "description": "Página de marcadores do mapa."
+      },
+      "Periodo": {
+        "properties": {
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inicio",
+          "fim"
+        ],
+        "title": "Periodo",
+        "description": "Período consultado (``None`` = sem limite naquele lado)."
+      },
+      "PontoEvolucao": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "resolvidas": {
+            "type": "integer",
+            "title": "Resolvidas"
+          },
+          "pendentes": {
+            "type": "integer",
+            "title": "Pendentes"
+          },
+          "periodo": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "resolvidas",
+          "pendentes",
+          "periodo"
+        ],
+        "title": "PontoEvolucao",
+        "description": "Volume de um período (``periodo`` = primeiro dia, no fuso local)."
+      },
+      "PontoReincidencia": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "resolvidas": {
+            "type": "integer",
+            "title": "Resolvidas"
+          },
+          "pendentes": {
+            "type": "integer",
+            "title": "Pendentes"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "resolvidas",
+          "pendentes",
+          "latitude",
+          "longitude"
+        ],
+        "title": "PontoReincidencia",
+        "description": "Local com várias ocorrências próximas (centro médio dos pontos)."
+      },
+      "Reincidencia": {
+        "properties": {
+          "celula_m": {
+            "type": "integer",
+            "title": "Celula M"
+          },
+          "minimo": {
+            "type": "integer",
+            "title": "Minimo"
+          },
+          "pontos": {
+            "items": {
+              "$ref": "#/components/schemas/PontoReincidencia"
+            },
+            "type": "array",
+            "title": "Pontos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "celula_m",
+          "minimo",
+          "pontos"
+        ],
+        "title": "Reincidencia",
+        "description": "Locais de maior reincidência, do mais ao menos frequente."
+      },
+      "RelatorioGerencial": {
+        "properties": {
+          "gerado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Gerado Em"
+          },
+          "periodo": {
+            "$ref": "#/components/schemas/Periodo"
+          },
+          "usuarios": {
+            "$ref": "#/components/schemas/ResumoUsuarios"
+          },
+          "termos_mais_pesquisados": {
+            "items": {
+              "$ref": "#/components/schemas/TermoPesquisado"
+            },
+            "type": "array",
+            "title": "Termos Mais Pesquisados"
+          },
+          "chamados_por_regiao": {
+            "items": {
+              "$ref": "#/components/schemas/ChamadosPorRegiao"
+            },
+            "type": "array",
+            "title": "Chamados Por Regiao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gerado_em",
+          "periodo",
+          "usuarios",
+          "termos_mais_pesquisados",
+          "chamados_por_regiao"
+        ],
+        "title": "RelatorioGerencial",
+        "description": "Dados consolidados de uso do sistema."
+      },
+      "Resumo": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "resolvidas": {
+            "type": "integer",
+            "title": "Resolvidas"
+          },
+          "pendentes": {
+            "type": "integer",
+            "title": "Pendentes"
+          },
+          "registradas": {
+            "type": "integer",
+            "title": "Registradas"
+          },
+          "em_analise": {
+            "type": "integer",
+            "title": "Em Analise"
+          },
+          "taxa_resolucao": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa Resolucao",
+            "description": "Fração resolvida (0 a 1, 4 casas); nula sem ocorrências."
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "resolvidas",
+          "pendentes",
+          "registradas",
+          "em_analise",
+          "taxa_resolucao"
+        ],
+        "title": "Resumo",
+        "description": "Totais do período, com cada status e a taxa de resolução."
       },
       "ResumoMapa": {
         "properties": {
@@ -1405,6 +2945,61 @@
         "title": "ResumoMapa",
         "description": "Dados de um marcador do mapa (US02). Não expõe o autor."
       },
+      "ResumoUsuarios": {
+        "properties": {
+          "contas_ativas": {
+            "type": "integer",
+            "title": "Contas Ativas"
+          },
+          "contas_inativas": {
+            "type": "integer",
+            "title": "Contas Inativas"
+          },
+          "novos_no_periodo": {
+            "type": "integer",
+            "title": "Novos No Periodo"
+          },
+          "com_ocorrencia_no_periodo": {
+            "type": "integer",
+            "title": "Com Ocorrencia No Periodo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contas_ativas",
+          "contas_inativas",
+          "novos_no_periodo",
+          "com_ocorrencia_no_periodo"
+        ],
+        "title": "ResumoUsuarios",
+        "description": "Quantidade de usuários.\n\nAttributes:\n    contas_ativas: Contas ativas hoje (não depende do período).\n    contas_inativas: Contas inativadas hoje (não depende do período).\n    novos_no_periodo: Contas criadas dentro do período.\n    com_ocorrencia_no_periodo: Usuários que registraram ao menos uma\n        ocorrência dentro do período."
+      },
+      "Sazonalidade": {
+        "properties": {
+          "por": {
+            "$ref": "#/components/schemas/Agrupamento"
+          },
+          "fuso": {
+            "type": "string",
+            "title": "Fuso",
+            "default": "America/Sao_Paulo"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemSazonal"
+            },
+            "type": "array",
+            "title": "Itens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "por",
+          "itens"
+        ],
+        "title": "Sazonalidade",
+        "description": "Distribuição sazonal, com todas as chaves do agrupamento."
+      },
       "StatusOcorrencia": {
         "type": "string",
         "enum": [
@@ -1414,6 +3009,43 @@
         ],
         "title": "StatusOcorrencia",
         "description": "Estados possíveis no ciclo de vida de uma ocorrência."
+      },
+      "StatusSaida": {
+        "properties": {
+          "ocorrencia_id": {
+            "type": "integer",
+            "title": "Ocorrencia Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusOcorrencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ocorrencia_id",
+          "status"
+        ],
+        "title": "StatusSaida",
+        "description": "Status resultante de uma mudança."
+      },
+      "TermoPesquisado": {
+        "properties": {
+          "termo": {
+            "type": "string",
+            "title": "Termo"
+          },
+          "quantidade": {
+            "type": "integer",
+            "title": "Quantidade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "termo",
+          "quantidade"
+        ],
+        "title": "TermoPesquisado",
+        "description": "Termo do ranking de pesquisas, já normalizado (minúsculas, sem\nespaços nas pontas)."
       },
       "Token": {
         "properties": {
@@ -1676,7 +3308,7 @@
     },
     {
       "name": "Categorias",
-      "description": "Consulta pública das categorias ativas de ocorrências urbanas."
+      "description": "Consulta pública das categorias ativas de ocorrências."
     },
     {
       "name": "Admin - Categorias (US05)",
@@ -1685,6 +3317,22 @@
     {
       "name": "Ocorrências",
       "description": "Registro georreferenciado (US01), consulta com filtros espaciais/bounding box (US02) e detalhamento de ocorrências."
+    },
+    {
+      "name": "Notificações (US03)",
+      "description": "Inscrição em ocorrências ou zonas (raio em metros) e consulta das notificações de mudança de status."
+    },
+    {
+      "name": "Estatísticas (US04)",
+      "description": "Análise temporal e espacial pública: resumo, evolução no tempo, regiões, sazonalidade e locais com reincidência."
+    },
+    {
+      "name": "Relatórios (US06)",
+      "description": "Relatório gerencial para administradores: usuários, termos mais pesquisados e chamados por região, em JSON ou CSV."
+    },
+    {
+      "name": "Admin — Status de Ocorrências (US03)",
+      "description": "Mudança de status pelo administrador, que gera o log de eventos usado nas notificações."
     }
   ]
 }
