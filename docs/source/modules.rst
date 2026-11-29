@@ -28,3 +28,15 @@ Módulos da Aplicação (Backend)
 .. automodule:: app.ocorrencias.rotas
    :members:
    :undoc-members:
+
+.. automodule:: app.notificacoes.rotas
+   :members:
+   :undoc-members:
+
+.. automodule:: app.estatisticas.rotas
+   :members:
+   :undoc-members:
+
+.. automodule:: app.relatorios.rotas
+   :members:
+   :undoc-members:
