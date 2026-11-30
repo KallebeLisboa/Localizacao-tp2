@@ -34,6 +34,9 @@ export function Layout() {
 
           <div className="flex items-center gap-4">
             <div className="hidden md:flex items-center gap-4">
+              <Link to="/estatisticas" className="hover:text-blue-500">
+                Estatísticas
+              </Link>
               {!autenticado ? (
                 <>
                   <Link to="/login" className="hover:text-blue-500">Login</Link>
@@ -53,6 +56,9 @@ export function Layout() {
                       </Link>
                       <Link to="/admin/usuarios" className="hover:text-blue-500">
                         Usuários
+                      </Link>
+                      <Link to="/admin/relatorios" className="hover:text-blue-500">
+                        Relatórios (US06)
                       </Link>
                     </>
                   )}
@@ -102,6 +108,13 @@ export function Layout() {
 
         {menuOpen && (
           <div className="md:hidden flex flex-col gap-2 mt-4 pb-2 border-t dark:border-gray-700 pt-2">
+            <Link
+              to="/estatisticas"
+              onClick={() => setMenuOpen(false)}
+              className="block py-2"
+            >
+              Estatísticas
+            </Link>
             {!autenticado ? (
               <>
                 <Link to="/login" onClick={() => setMenuOpen(false)} className="block py-2">
@@ -142,6 +155,13 @@ export function Layout() {
                       className="block py-2"
                     >
                       Usuários
+                    </Link>
+                    <Link
+                      to="/admin/relatorios"
+                      onClick={() => setMenuOpen(false)}
+                      className="block py-2"
+                    >
+                      Relatórios (US06)
                     </Link>
                   </>
                 )}

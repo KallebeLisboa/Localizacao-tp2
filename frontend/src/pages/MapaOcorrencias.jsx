@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
-import { Plus, Filter, X, RefreshCw } from 'lucide-react';
+import { Plus, Filter, X, RefreshCw, Search } from 'lucide-react';
 import { categoriasService, ocorrenciasService } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -39,10 +39,10 @@ function EventosMapa({ filtrarPorArea, onClicarMapa, onMoverMapa }) {
 
 /**
  * Página principal com o mapa interativo de ocorrências urbanas (US01 e US02).
- * Permite filtrar ocorrências por categoria, status e área visível (bounding box),
+ * Permite buscar por texto, filtrar por categoria, status e área visível (bounding box),
  * visualizar detalhes e acionar o registro de novas ocorrências via GPS ou clique no mapa.
  *
- * @returns {JSX.Element} Interface completa do mapa interativo e barra de filtros.
+ * @returns {JSX.Element} Interface completa do mapa interativo, busca e barra de filtros.
  */
 export function MapaOcorrencias() {
   const { autenticado } = useAuth();
@@ -51,6 +51,9 @@ export function MapaOcorrencias() {
   const [categorias, setCategorias] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+
+  const [termoBusca, setTermoBusca] = useState('');
+  const [buscaAplicada, setBuscaAplicada] = useState('');
 
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [categoriasSelecionadas, setCategoriasSelecionadas] = useState([]);
@@ -73,8 +76,6 @@ export function MapaOcorrencias() {
     return mapa;
   }, [categorias]);
 
-  
-
   useEffect(() => {
     categoriasService
       .listarPublicas()
@@ -89,6 +90,9 @@ export function MapaOcorrencias() {
     try {
       const filtros = {};
 
+      if (buscaAplicada) {
+        filtros.busca = buscaAplicada;
+      }
       if (categoriasSelecionadas.length > 0) {
         filtros.categorias = categoriasSelecionadas;
       }
@@ -113,6 +117,7 @@ export function MapaOcorrencias() {
       setCarregando(false);
     }
   }, [
+    buscaAplicada,
     categoriasSelecionadas,
     statusSelecionados,
     dataInicio,
@@ -137,6 +142,13 @@ export function MapaOcorrencias() {
     setDataInicio('');
     setDataFim('');
     setFiltrarPorArea(false);
+    setTermoBusca('');
+    setBuscaAplicada('');
+  };
+
+  const handleBuscar = (e) => {
+    e.preventDefault();
+    setBuscaAplicada(termoBusca.trim());
   };
 
   const handleClicarMapa = (latlng) => {
@@ -162,6 +174,7 @@ export function MapaOcorrencias() {
             {carregando
               ? 'Atualizando ocorrências...'
               : `${ocorrencias.length} ocorrência(s) exibida(s)`}
+            {buscaAplicada ? ` • busca: "${buscaAplicada}"` : ''}
           </p>
         </div>
 
@@ -210,6 +223,45 @@ export function MapaOcorrencias() {
           )}
         </div>
       </div>
+
+      <form
+        onSubmit={handleBuscar}
+        className="bg-white dark:bg-gray-800 rounded-xl shadow p-3 flex flex-col sm:flex-row gap-2"
+      >
+        <div className="relative flex-1">
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+          />
+          <input
+            type="text"
+            value={termoBusca}
+            onChange={(e) => setTermoBusca(e.target.value)}
+            maxLength={100}
+            placeholder="Buscar ocorrências por título ou descrição (ex: buraco, poste, vazamento)..."
+            className="w-full pl-9 pr-8 py-2 text-sm border rounded-lg bg-gray-50 dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 outline-none"
+          />
+          {(termoBusca || buscaAplicada) && (
+            <button
+              type="button"
+              onClick={() => {
+                setTermoBusca('');
+                setBuscaAplicada('');
+              }}
+              title="Limpar busca"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+        <button
+          type="submit"
+          className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-sm font-medium transition shrink-0"
+        >
+          Buscar
+        </button>
+      </form>
 
       {mostrarFiltros && (
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-4 flex flex-col gap-4">
@@ -433,7 +485,6 @@ export function MapaOcorrencias() {
               </Marker>
             );
           })}
-
         </MapContainer>
 
         <div className="px-4 py-2.5 border-t dark:border-gray-700 flex flex-wrap items-center gap-4 text-xs text-gray-600 dark:text-gray-300">

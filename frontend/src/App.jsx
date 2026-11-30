@@ -6,6 +6,8 @@ import { Login } from './pages/Login';
 import { Cadastro } from './pages/Cadastro';
 import { CategoriasAdmin } from './pages/CategoriasAdmin';
 import { UsuariosAdmin } from './pages/UsuariosAdmin';
+import { RelatoriosAdmin } from './pages/RelatoriosAdmin';
+import { Estatisticas } from './pages/Estatisticas';
 import { Perfil } from './pages/Perfil';
 import { MapaOcorrencias } from './pages/MapaOcorrencias';
 
@@ -16,6 +18,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Layout />}>
             <Route index element={<MapaOcorrencias />} />
+            <Route path="estatisticas" element={<Estatisticas />} />
             <Route path="login" element={<Login />} />
             <Route path="cadastro" element={<Cadastro />} />
 
@@ -26,6 +29,7 @@ function App() {
             <Route element={<RotaProtegida apenasAdmin />}>
               <Route path="admin/categorias" element={<CategoriasAdmin />} />
               <Route path="admin/usuarios" element={<UsuariosAdmin />} />
+              <Route path="admin/relatorios" element={<RelatoriosAdmin />} />
             </Route>
           </Route>
         </Routes>
