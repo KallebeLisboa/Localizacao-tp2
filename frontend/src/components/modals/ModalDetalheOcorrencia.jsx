@@ -42,7 +42,7 @@ export function ModalDetalheOcorrencia({ isOpen, onClose, ocorrenciaId, mapaCate
 
     Promise.all([
       ocorrenciasService.detalhar(ocorrenciaId),
-      notificacoesService.listarLogs(ocorrenciaId).catch(() => []),
+      Promise.resolve([]),
     ])
       .then(([dadosOcorrencia, listaLogs]) => {
         if (!ativo) return;
